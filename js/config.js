@@ -32,6 +32,7 @@ export const LOOK = {
   ashwatthama:{ armor: '#4A5A8B', accent: '#CFF4FF', cloth: '#2a3050', cape: '#1a2040', mukut: 'crest', rim: '#8F6CFF', skin: '#c98a5a' },
   kritavarma: { armor: '#5B3A6B', accent: '#8F6CFF', cloth: '#2a1a30', cape: '#1a0a20', mukut: 'king', rim: '#8F6CFF', skin: '#b87a52' },
   durmasena:  { armor: '#3A1F2A', accent: '#FF3B3B', cloth: '#1a0a10', cape: '#2a0a0a', mukut: 'prince', rim: '#FF3B3B', skin: '#b87a52' },
+  vrishasena: { armor: '#C98A2A', accent: '#F4C95D', cloth: '#5a2410', cape: '#7a3a10', mukut: 'prince', rim: '#FFC46B', skin: '#c98a5a' },
   soldier:    { armor: '#7A2E2E', accent: '#D9A441', cloth: '#4a1e1e', cape: null, mukut: 'band', rim: '#D9A441', skin: '#b87a52' },
   archer:     { armor: '#6B4D8A', accent: '#D9A441', cloth: '#3a2a4a', cape: null, mukut: 'band', rim: '#D9A441', skin: '#b87a52' },
   shield:     { armor: '#5C4A2E', accent: '#D9A441', cloth: '#3a2a1a', cape: null, mukut: 'band', rim: '#D9A441', skin: '#b87a52' }

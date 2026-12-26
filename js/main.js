@@ -3,6 +3,7 @@ import { RINGS, ASTRAS, BOSSES, CHARACTERS, INTRO, RING_LINES, EPILOGUE, RING7, 
 import { Hero } from './entities.js';
 import { World } from './world.js';
 import { Renderer } from './render.js';
+import { Renderer3D, pickQuality } from './render3d.js';
 import { Input } from './input.js';
 import { AudioEngine } from './audio.js';
 import { Voice } from './voice.js';
@@ -27,13 +28,16 @@ window.__T = T; window.__bios = CHAR_BIOS; window.__charTitle = k => { const i =
 
 class Game {
   constructor() {
-    this.canvas = document.getElementById('game'); this.ui = new UI(); this.r = new Renderer(this.canvas); this.input = new Input(this.canvas); this.audio = new AudioEngine(); this.voice = new Voice(); this.save = new Save(); this.adaptive = new Adaptive(this.save); this.cine = new Cinematic(this.r, this.voice, this.audio, this.ui);
+    this.canvas = document.getElementById('game'); this.ui = new UI(); this.save = new Save(); this.r = this.makeRenderer(); this.input = new Input(this.canvas); this.audio = new AudioEngine(); this.voice = new Voice(); this.adaptive = new Adaptive(this.save); this.cine = new Cinematic(this.r, this.voice, this.audio, this.ui);
     this.state = 'title'; this.world = null; this.ring7 = null; this.elapsed = 0; this.ringIdx = 0; this.abhi = null; this.satyaki = null; this.coop = { mode: 'none', host: null, client: null, friend: null }; this.proxy = null; this.last = performance.now(); this.t = 0; this.netT = 0; this.waitT = 0;
     this.voice.muted = !this.save.d.voice; this.audio.setMute(!!this.save.d.mute); this.home = new Home(this); this.ui.initWeapons(drawWeapon); this.setLanguage(this.save.d.langChosen && this.save.d.lang ? this.save.d.lang : 'en');
     this.bindTouch(); window.addEventListener('beforeunload', () => { if (this.coop.host) this.coop.host.close(); if (this.coop.client) this.coop.client.close(); });
     const m = location.hash.match(/join=(cv[a-z0-9]{10})/); if (m) this.clientFlow(m[1]); else this.title();
     requestAnimationFrame(t => this.loop(t));
   }
+  // WebGL first; anything that stops it (no WebGL2, blocked assets, a driver fault) lands on the Canvas 2D renderer instead
+  makeRenderer() { const pref = this.save.d.gfx || 'auto', q = pickQuality(pref); if (q !== 'classic') { try { const r = new Renderer3D(this.canvas, q); r.auto = pref === 'auto'; r.loading.catch(e => { console.warn('3D off:', e.message); r.failed = true; }); return r; } catch (e) { console.warn('3D off:', e.message); const c = document.getElementById('game3d'); if (c) c.remove(); } } return new Renderer(this.canvas); }
+  setGraphics(v) { this.save.set('gfx', v); const u = new URL(location.href); if (u.searchParams.has('gfx')) { u.searchParams.delete('gfx'); history.replaceState(null, '', u); } const q = pickQuality(v), is3 = !!this.r.prepare; if ((q === 'classic') === is3) { location.reload(); return; } if (is3) { this.r.auto = v === 'auto'; this.r.setQuality(q); } }
   bindTouch() { const b = document.getElementById('touch'); b.classList.toggle('hidden', !this.input.isTouch); for (const n of ['attack', 'block', 'switch', 'jump', 'astra', 'skip']) { const e = document.getElementById('btn-' + n); if (e) this.input.bindButton(e, n); } }
   gesture() { this.audio.init(); }
   netSay(line) { if (this.coop.host) this.coop.host.send({ t: 'ev', k: 'say', who: line.who, text: line.text }); }
@@ -51,7 +55,11 @@ class Game {
     if (ringIdx === 0) { this.state = 'cine'; this.audio.playMusic('cinematic', 84); await this.cine.play(INTRO, { seenBefore: this.save.d.introSeen, idPrefix: 'intro' }); this.save.set('introSeen', true); }
     this.startRing(ringIdx);
   }
-  startRing(idx) {
+  async startRing(idx) {
+    if (this.r.prepare && !this.r.failed) { this.state = 'loading'; this.ui.hideMenu(); this.home.hide(); const say = setTimeout(() => this.ui.showMenu({ cls: 'loading3d', title: T('loading3d') }), 250); const tk = this._prep = {}; try { await Promise.race([this.r.prepare(idx, idx === 6 || !!this.coop.friend), wait(20000)]); } catch (e) { console.warn('3D off:', e.message); this.r.failed = true; } clearTimeout(say); this.ui.hideMenu(); if (this._prep !== tk || this.state !== 'loading') return; }
+    this.beginRing(idx);
+  }
+  beginRing(idx) {
     this.ringIdx = idx; this.ui.hideMenu(); this.home.hide(); this.ui.showHud(true); this.voice.stop();
     const heroes = [this.abhi]; if (this.coop.mode === 'host' && this.coop.friend && idx < 6) { if (!this.satyaki) { this.satyaki = new Hero('satyaki', 0, 0); this.satyaki.name = 'सात्यकि'; } this.satyaki.hp = this.satyaki.maxHp; this.satyaki.alive = true; this.satyaki.state = 'idle'; heroes.push(this.satyaki); }
     const before = this.abhi.hp; this.abhi.hp = idx === 0 ? this.abhi.maxHp : Math.min(this.abhi.maxHp, Math.max(this.abhi.hp + this.abhi.maxHp * RULES.survival.gateHeal, this.abhi.maxHp * RULES.survival.gateFloor)); this._gateHeal = Math.round(this.abhi.hp - before); this.abhi.alive = true; this.abhi.state = 'idle'; this.abhi.weaponsBroken = { bow: false, gada: false }; this.abhi.arrows = this.abhi.maxArrows; this.abhi.shieldBroken = false; this.abhi.blocking = false; this.abhi.weapon = 'sword'; this.abhi.shakti = this.abhi.shakti || 0;
@@ -154,7 +162,7 @@ class Game {
   }
   async connectClient(room, name) {
     const c = new Client(room, name, (ev, d) => { if (ev === 'ev') this.clientEvent(d); else if (ev === 'rejoining') { if (d === 0) this.ui.toast('संपर्क टूटा — फिर जुड़ रहे हैं…', 2500); } else if (ev === 'rejoined') this.ui.toast('फिर जुड़ गए', 1800); else if (ev === 'closed') { this.ui.toast('संपर्क टूटा', 3000); this.ui.showMenu({ title: 'संपर्क टूटा', buttons: [{ label: 'अपना चक्रव्यूह तोड़ो', cls: 'primary', onClick: () => { location.hash = ''; location.reload(); } }] }); } });
-    await c.connect(); this.coop.client = c; this.coop.mode = 'client'; this.proxy = makeProxyWorld(RINGS[6]); this.ui.hideMenu(); this.ui.showHud(true); this.ui.setRing(RINGS[6], 'satyaki'); this.state = 'client'; this.audio.playMusic('siege', 132); this.ui.showControlsHint(this.input.isTouch); this.ui.toast('जुड़ गए। अभिमन्यु की प्रतीक्षा…', 2500);
+    await c.connect(); this.coop.client = c; this.coop.mode = 'client'; this.proxy = makeProxyWorld(RINGS[6]); if (this.r.prepare) this.r.prepare(6, true).catch(() => { this.r.failed = true; }); this.ui.hideMenu(); this.ui.showHud(true); this.ui.setRing(RINGS[6], 'satyaki'); this.state = 'client'; this.audio.playMusic('siege', 132); this.ui.showControlsHint(this.input.isTouch); this.ui.toast('जुड़ गए। अभिमन्यु की प्रतीक्षा…', 2500);
   }
   clientEvent(d) {
     if (d.k === 'say') { const c = CHARACTERS[d.who] || CHARACTERS.sanjaya; const text = String(d.text).slice(0, 400); this.ui.say(c.name, text, c.color); this.voice.say(d.who in CHARACTERS ? d.who : 'sanjaya', text); }
@@ -167,9 +175,9 @@ class Game {
   loop(now) {
     requestAnimationFrame(t => this.loop(t)); let dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.t += dt;
     const intent = this.input.read();
-    if (this.state === 'cine') { this.cine.update(dt, this.input); this.cine.draw(); return; }
+    if (this.state === 'cine') { if (this.r.idle) this.r.idle(); this.cine.update(dt, this.input); this.cine.draw(); return; }
     if (this.state === 'client') { this.clientTick(dt, intent); return; }
-    if (this.state === 'title') { this.drawIdle(); return; }
+    if (this.state === 'title' || this.state === 'loading') { this.drawIdle(); return; }
     if (this.state === 'client-end' || this.state === 'client-name') { if (this.proxy) { this.proxy.tick(dt); this.r.draw(this.proxy, this.t, this.proxy.heroes[1]); } else this.drawIdle(); return; }
     if (!this.world) { this.drawIdle(); return; }
     if (this.state === 'ring') {
@@ -208,6 +216,6 @@ class Game {
     if (p.extra && p.extra.stage === 'fallen') this.ui.setObjective('अभिमन्यु गिरा है — मित्र तुम्हें बुला रहा है…');
     else if (p.extra && ['W0', 'W1', 'K', 'W1b', 'W2'].includes(p.extra.stage)) this.ui.setObjective('तुम पाश में बँधे हो — वार बार-बार दबाओ, बंधन ढीला करो');
   }
-  drawIdle() { const ctx = this.r.ctx, W = this.r.w, H = this.r.h; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1B1F3B'); g.addColorStop(0.6, '#7A1E1E'); g.addColorStop(1, '#D9A441'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(W / 2, H * 0.6); for (let i = 0; i < 7; i++) { const rr = Math.min(W, H) * (0.08 + i * 0.07); ctx.save(); ctx.rotate(this.t * 0.08 * (i % 2 ? -1 : 1)); ctx.strokeStyle = `rgba(244,201,93,${0.45 - i * 0.05})`; ctx.lineWidth = 2; ctx.setLineDash([18, 12]); ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); } ctx.restore(); const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.7)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
+  drawIdle() { if (this.r.idle) this.r.idle(); const ctx = this.r.ctx, W = this.r.w, H = this.r.h; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1B1F3B'); g.addColorStop(0.6, '#7A1E1E'); g.addColorStop(1, '#D9A441'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(W / 2, H * 0.6); for (let i = 0; i < 7; i++) { const rr = Math.min(W, H) * (0.08 + i * 0.07); ctx.save(); ctx.rotate(this.t * 0.08 * (i % 2 ? -1 : 1)); ctx.strokeStyle = `rgba(244,201,93,${0.45 - i * 0.05})`; ctx.lineWidth = 2; ctx.setLineDash([18, 12]); ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.5, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); } ctx.restore(); const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.7)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
 }
 window.addEventListener('DOMContentLoaded', () => { window.__game = new Game(); });

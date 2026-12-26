@@ -15,7 +15,7 @@ Pehle uncomfortable truth: brainstorm ka apna research (45–90 sec sessions, ze
 | 4 | Satyaki = "Ayurveda/Shalya-tantra ka vidwan" | Vyasa text me aisa koi reference nahi. Fiction hai to fiction ko ek hi source do: Agastya se mili ek hi siddhi — Sukshma-gati (chhaya me chalna) + Prana-sanchar (prana lautana). Ek tapasya, do phal. Loophole kam. | [Guessing] on the healing claim being canon → removed |
 | 5 | Ring bosses: Durmukha, Dushasan, Kripa, Ashwatthama, Shakuni, Karna, Jayadratha | Canon me Jayadratha vyooha ke BAHAR gate pe tha (Pandavon ko rokne), andar nahi. Shakuni ne Abhimanyu se duel nahi kiya. Canon ke hisaab se Abhimanyu ne andar inse lada: Dushasana (behosh kiya), Shalya, Lakshmana (Duryodhana-putra), Karna/Vrishasena, Brihadbala, Kripa, Ashwatthama, aur ant me 6 maharathi ek saath + Dushasana-putra ka gada-prahaar. Ring order isi pe banayi. | [Likely] |
 | 6 | Jayadratha ka boon = "4 Pandavon ko rokega" | Boon: Arjuna ko chhodkar baaki Pandavon ko ek din rok sakta hai. Satyaki Pandava nahi — boon uspe lagu nahi. Lekin canon me Satyaki bhi us jhund me tha jo ruka. Isliye uski entry ke liye siddhi zaroori hai (fix 4). | [Likely] |
-| 7 | 3D cel-shaded Raji-style | Browser + zero-install + ek hi developer: 2D stylised Canvas (Raji ki palette aur Avatar-style elemental VFX). 3D ka vaada nahi, pehle web pe prove karo. | [Certain] scope call |
+| 7 | 3D cel-shaded Raji-style | Browser + zero-install + ek hi developer: v1 me 2D Canvas tha; Dec 2026 se WebGL2 3D (section 5), 2D sirf fallback. | [Certain] scope call |
 | 8 | Real-time co-op "backend" undefined | Peer-to-peer (WebRTC via PeerJS public signalling) — static hosting pe chal jaata hai, koi server nahi. Host (Abhimanyu) authoritative; friend inputs bhejta hai, host state bhejta hai. | [Likely] reliability; agar signalling flaky nikla to Cloudflare Durable Object relay plan B (code ready rakha hai) |
 | 9 | Nash matrix / "P=0.5 dopamine" | Decorative math tha. Game me actual use: boss AI har 3–5 sec me attack-mode randomly choose karta hai (melee press / ranged volley / guard) ~50/50 — player ko pattern nahi milta. Itna hi kaafi hai. | [Certain] |
 
@@ -25,7 +25,7 @@ Pehle uncomfortable truth: brainstorm ka apna research (45–90 sec sessions, ze
 
 Day 13, Kurukshetra. Arjuna door hai. Sirf 16 saal ka Abhimanyu Chakravyooha tod sakta hai — lekin bahar nikalna nahi jaanta. Is baar itihaas badlega: ek mitra andar aayega.
 
-Genre: 2D top-down action, boss-rush with waves. Platform: browser (desktop + mobile portrait/landscape), zero install. Run: 30–40 min full, ring-wise 3–6 min.
+Genre: 3D, high-angle camera action, boss-rush with waves. Platform: browser (desktop + mobile portrait/landscape), zero install. Run: 30–40 min full, ring-wise 3–6 min.
 
 ---
 
@@ -126,6 +126,11 @@ Start screen pe "Mitra ko abhi bulao" → friend joins Ring 1 as Satyaki, rear r
 
 Raji palette: terracotta #B5472D, ochre #D9A441, deep indigo #1B1F3B, bone #F1E7D0, gold #F4C95D, blood #7A1E1E. Outer rings warm golden dust; inner rings indigo-violet with torch light. HUD: brass mandala frame, Devanagari headings (Tiro Devanagari / Noto Serif Devanagari via Google Fonts, fallback system). Characters: vector silhouettes with 3-tone shading, distinct colour per boss, weapon trails. Astras: Avatar-style elemental ribbons (additive blending). Everything procedurally drawn on Canvas — koi external image asset nahi (load < 1.5 s, no copyright risk).
 
+### 5.1 3D look (Dec 2026)
+- Characters: asli anatomy wali rigged bodies (MakeHuman CC0 base), costume + weapons code se generate. Abhimanyu: mukut nahi, laal patti, teeka, laal uttariya, nanga seena + ek sona strap, neeli dhoti. Satyaki: bandhe baal, hara/chaandi. Karna: khule rookhe baal, kavach-kundal nahi.
+- Sena instanced (LOD), PBR ground + geela maidan, planar reflection, volumetric light, bloom, har ring ka apna sky/fog/grade.
+- Tiers: high / medium / low / classic. Asset pipeline: `tools/characters/`.
+
 ## 6. Audio direction (sab procedural, Web Audio API)
 
 - Music: tanpura drone (Sa–Pa) + dhol/nagada loop; tempo per ring 84 → 132 BPM; Vipatti = heartbeat + sub drone; Ring 7 = tabla taal faster + brass swell; Epilogue = shankh + raag-Bhairavi-ish pad.
@@ -134,7 +139,7 @@ Raji palette: terracotta #B5472D, ochre #D9A441, deep indigo #1B1F3B, bone #F1E7
 
 ## 7. Tech
 
-- Vanilla ES modules + Canvas 2D. No build step, no framework. Static hosting (GitHub Pages / Cloudflare Pages).
+- Vanilla ES modules + WebGL2 (three.js r188, vendored); Canvas 2D fallback. Game logic abhi bhi 2D plane pe, sirf rendering 3D. No build step. Static hosting (GitHub Pages / Cloudflare Pages).
 - Files: index.html, css/, js/{main,engine,input,render,audio,voice,dialogue,cinematic,combat,entities,bosses,astras,coop,ui,save,share}.js
 - P2P: PeerJS (CDN, pinned version) — host authoritative, 20 Hz state, friend inputs 30 Hz.
 - Save: localStorage (ring, astras, time, savior badge). No cookies.
