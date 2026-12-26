@@ -8,7 +8,7 @@ A zero-install browser game. Vanilla JS + WebGL2 (three.js, vendored), no build 
 
 ## How it plays
 - 7 rings, each a distinct boss fight (Dushasana → Shalya → Lakshmana → Karna → Brihadbala → Kripa & Ashwatthama → the six-maharathi siege). 30–40 min for a full run; progress checkpoints after every ring.
-- Sword / bow / mace always in hand (J / K / L), each with a job: shields only break to the mace, Karna's kavach deflects arrows, incoming arrows can be cut with the sword, a maharathi's guard breaks to the mace. Arrows are limited (30; quivers drop from fallen archers).
+- Sword / bow / mace always in hand (J / K / L), each with a job: shields only break to the mace, Karna cuts arrows out of the air, incoming arrows can be cut with the sword, a maharathi's guard breaks to the mace. Arrows are limited (30; quivers drop from fallen archers).
 - An astra unlocks only when the boss is at ≤ 50% HP; the astra you win in ring N is the one you fire in ring N+1 (Vayu → Agni → Varun → Naag → Bhoomi → Him).
 - Health decays slowly (fatigue). Under 20%: विपत्ति.
 - Ring 7 cannot be won alone. **मित्र स्मरण** generates a link; a friend opens it and drops in as Satyaki (WebRTC peer-to-peer, no server) — arrow-trap, healing mantra-chakra, the duel with Durmasena, then both shatter the core together. Hot-seat / solo-Satyaki fallbacks exist so nobody is ever stuck.

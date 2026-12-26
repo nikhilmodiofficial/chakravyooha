@@ -13,7 +13,7 @@ export const DRESS = {
   abhimanyu: { body: 'youth', parts: 'body torso eyes dhoti sash belt armlets anklets baldric bracers neck_bare kundal hair_long headband scarf', tilak: 1, stub: 0, cape: 'scarf', w: 'sword' },
   lakshmana: { body: 'youth', parts: base + ' cuirass pauldron_l pauldron_r bracers greaves neck_armor kundal hair_under mukut_prince mous_thin', stub: .25, cape: 1, w: 'bow' },
   satyaki: { body: 'warrior', parts: base + ' torso breastplate pauldron_l bracers greaves neck_armor kundal hair_tied mous_full beard_trim', tilak: 1, stub: .8, cape: 1, w: 'sword' },
-  karna: { body: 'warrior', parts: base + ' torso breastplate pauldron_l pauldron_r bracers greaves neck_armor hair_shaggy moustache beard_short', stub: .8, cape: 1, w: 'bow' },
+  karna: { body: 'warrior', parts: base + ' torso pauldron_l bracers greaves neck_armor hair_shaggy moustache beard_short', stub: .8, cape: 1, w: 'bow' },
   arjuna: { body: 'warrior', parts: base + ' cuirass pauldron_l pauldron_r bracers greaves neck_armor kundal hair_under mukut_king mous_thin', stub: .4, tilak: 1, cape: 1, w: 'bow' },
   yudhishthira: { body: 'warrior', parts: base + ' cuirass pauldron_l pauldron_r bracers greaves neck_armor kundal hair_under mukut_king moustache beard_trim', stub: .8, tilak: 1, cape: 1, w: 'spear' },
   krishna: { body: 'warrior', parts: base + ' torso bracers neck_bare kundal hair_under mukut_king', stub: 0, tilak: 1, cape: 1, w: 'none' },
