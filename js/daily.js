@@ -1,7 +1,7 @@
 // Aaj ka Vyooha: one ring, one twist, same for every player in India that day (IST). One counted attempt.
 // Wordle's engine: a shared daily puzzle + a spoiler-free result that only makes sense next to your friends' results.
 import { RINGS, BOSSES, RULES } from './config.js';
-import { dailyNumber, pid } from './gtm.js';
+import { dailyNumber, pid } from './saathi.js';
 
 // Ring order cycles through rings 1-6 (ring 7 is the story finale, never a daily).
 const ORDER = [3, 0, 4, 1, 5, 2];

@@ -1,10 +1,11 @@
-// gtm.js — Chakravyooha in-game growth layer (drop into js/ and import from main.js)
+// saathi.js: invites, share links and optional aggregate counts. Do NOT name this gtm.js / analytics.js / track.js:
+// ad blockers (Brave Shields, uBlock) block those names, and a blocked import stops the whole game.
 // Zero dependencies. No PII leaves the device. Analytics is cookieless + aggregate (GoatCounter),
 // sent as a plain beacon (no third-party script, so the CSP stays script-src 'self').
 // Off unless index.html has <meta name="gc-site" content="<your goatcounter code>">.
 //
 // Usage (main.js):
-//   import * as gtm from './gtm.js';
+//   import * as gtm from './saathi.js';
 //   gtm.init({ baseUrl: 'https://nikhilmodiofficial.github.io/chakravyooha/' });
 //   gtm.track('ring_start', { ring: 1 });            // on ring enter
 //   gtm.track('ring_clear', { ring: 1 });            // on boss defeated

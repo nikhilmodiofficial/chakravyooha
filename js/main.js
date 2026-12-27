@@ -18,7 +18,7 @@ import { drawWeapon } from './art.js';
 import { T, lang, setLang, tr, charInfo } from './i18n.js';
 import { Adaptive } from './adaptive.js';
 import { MARMA_LINES } from './marma.js';
-import * as gtm from './gtm.js';
+import * as gtm from './saathi.js';
 import * as Daily from './daily.js';
 import { demoScene, botIntent } from './demo.js';
 // canvas text written inline in Hindi (names, gate labels, float text, share card) follows the chosen language

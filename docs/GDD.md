@@ -118,7 +118,7 @@ Start screen pe "Mitra ko abhi bulao" → friend joins Ring 1 as Satyaki, rear r
 - Friend finish karte hi: "Tumne Abhimanyu bachaya. Ab apna Chakravyooha todo" → ek tap pe apna run (K-loop).
 - Share card (end): canvas-rendered PNG "Chakravyooha toota — 38:12 — Satyaki: <naam>" for WhatsApp/Instagram via Web Share API.
 - Savior badge local profile pe.
-- Koi login nahi. Analytics sirf cookieless aggregate counts (GoatCounter beacon, `js/gtm.js`): ring start/clear, run complete, Mitra link, friend join, share, daily start/share. Koi ID, koi personal data nahi; `<meta name="gc-site">` khaali hai, isliye abhi BAND hai: pehle goatcounter.com pe code register karo, phir on karo (index.html ka comment dekho). (v1 me "koi analytics nahi" tha; GTM ke level-gates ke liye 13 Nov ko badla.)
+- Koi login nahi. Analytics sirf cookieless aggregate counts (GoatCounter beacon, `js/saathi.js`): ring start/clear, run complete, Mitra link, friend join, share, daily start/share. Koi ID, koi personal data nahi; `<meta name="gc-site">` khaali hai, isliye abhi BAND hai: pehle goatcounter.com pe code register karo, phir on karo (index.html ka comment dekho). (v1 me "koi analytics nahi" tha; GTM ke level-gates ke liye 13 Nov ko badla.)
 
 ### 4.1 Aaj ka Vyooha (daily mode, added 13 Nov 2026)
 
