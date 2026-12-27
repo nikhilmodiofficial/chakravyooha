@@ -2,6 +2,7 @@
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body { margin:0; height:100%; background:var(--ink); color:var(--bone); font-family:var(--hindi); overflow:hidden; overscroll-behavior:none; touch-action:none; -webkit-user-select:none; user-select:none; }
 #game { position:fixed; inset:0; display:block; }
+#game3d { position:fixed; inset:0; display:block; background:#0b0710; }
 .hidden { display:none !important; }
 
 /* HUD */
@@ -241,3 +242,18 @@ body, .hm-blurb, .char-bio, .astra-desc, .how-d, #subtitle .txt, #banner { font-
 #weapons { pointer-events:none; }
 /* on phones the bottom belongs to the thumbs: toasts sit under the objective line instead */
 @media (max-width:900px), (pointer:coarse) { #toast { bottom:auto; top:calc(max(64px, env(safe-area-inset-top) + 56px)); max-width:92vw; } #toast .toast-item { font-size:13px; } }
+/* rendered key art + portraits */
+.hm-hero img { opacity:1; object-position:26% 30%; }
+.hm-hero-shade { background:linear-gradient(90deg, rgba(11,12,20,0) 60%, rgba(11,12,20,.7) 100%), linear-gradient(0deg, rgba(11,12,20,.94), rgba(11,12,20,.55) 24%, rgba(11,12,20,0) 52%); }
+.hm.sub .hm-hero img { object-position:24% 40%; }
+.ch-art canvas { object-position:center 30%; }
+.hm-brand .kicker { text-shadow:0 1px 6px #000, 0 0 14px #000; }
+@media (max-width:900px) { .hm-brand .kicker { display:none; } }
+@media (max-width:600px) { .set-row.gfx { flex-wrap:wrap; gap:10px; } .set-row.gfx .seg { width:100%; } .set-row.gfx .seg-b { flex:1; padding:9px 4px; font-size:13px; } }
+
+/* Aaj ka Vyooha (daily) */
+.hm-nav.daily { border-color: #F4C95D; background: linear-gradient(90deg, rgba(244,201,93,.18), rgba(181,71,45,.12)); margin-top: 10px; }
+.hm-nav.daily .nl { color: #F4C95D; }
+pre.daily-share { white-space: pre-wrap; font: 600 15px/1.5 ui-monospace, Menlo, Consolas, monospace; background: rgba(0,0,0,.35); border: 1px solid rgba(244,201,93,.4); border-radius: 10px; padding: 12px 14px; color: #F1E7D0; margin: 8px 0; user-select: all; }
+/* demo mode (clip recorder) */
+body.demo-nohud #touch, body.demo-nohud #stick, body.demo-nohud #hud, body.demo-nohud #weapons, body.demo-nohud #btn-astra { display: none !important; }
