@@ -1,6 +1,7 @@
 // Co-op over WebRTC (PeerJS). Host = Abhimanyu's device, authoritative. Friend = Satyaki, sends inputs, receives snapshots.
 // All inbound messages are schema-checked and rate-limited; names are length-capped. Nothing else leaves the device.
 import { makeArena } from './world.js';
+import { BOSSES, ASTRAS } from './config.js';
 const ROOM_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export function makeRoom() { const a = new Uint8Array(10); crypto.getRandomValues(a); return 'cv' + Array.from(a, v => ROOM_CHARS[v % ROOM_CHARS.length]).join(''); }
 export function joinLink(room) { const u = new URL(location.href); u.hash = 'join=' + room; return u.toString(); }
@@ -11,6 +12,25 @@ export const ONE_SHOT = ['attack', 'switchW', 'jump', 'dodge', 'astra', 'act', '
 export const HELD = ['attackHeld', 'block', 'bowHeld'];
 const WEAPONS = ['sword', 'bow', 'gada'];
 export function cleanIntent(i) { if (!i || typeof i !== 'object') return null; const o = { mx: num(i.mx, -1, 1), my: num(i.my, -1, 1), aimAngle: typeof i.aimAngle === 'number' && isFinite(i.aimAngle) ? i.aimAngle : undefined, weaponSel: WEAPONS.includes(i.weaponSel) ? i.weaponSel : undefined, drag: Array.isArray(i.drag) ? { x: num(i.drag[0], -1e4, 1e4), y: num(i.drag[1], -1e4, 1e4), down: !!i.drag[2] } : null }; for (const k of ONE_SHOT) o[k] = !!i[k]; for (const k of HELD) o[k] = !!i[k]; return o; }
+
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v).slice(0, n) : '';
+// plain data only: finite numbers, short strings, capped arrays and keys, no prototype keys
+function plain(v, depth) {
+  if (typeof v === 'number') return isFinite(v) ? Math.max(-1e6, Math.min(1e6, v)) : 0; if (typeof v === 'string') return v.slice(0, 120); if (typeof v === 'boolean') return v; if (!v || typeof v !== 'object' || depth <= 0) return null;
+  if (Array.isArray(v)) return v.slice(0, 240).map(x => plain(x, depth - 1));
+  const o = {}; for (const k of Object.keys(v).slice(0, 48)) if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') o[k] = plain(v[k], depth - 1); return o;
+}
+const rows = (a, max, nums) => (Array.isArray(a) ? a : []).slice(0, max).filter(r => Array.isArray(r) && nums.every(i => typeof r[i] === 'number'));
+export function cleanSnapshot(d) {
+  const s = plain(d, 5); if (!s || !Number.isInteger(s.ri) || s.ri < 0 || s.ri > 6) return null;
+  s.h = rows(s.h, 2, [1, 2, 3, 4, 5]).filter(r => r[0] === 'abhimanyu' || r[0] === 'satyaki'); if (!s.h.length) return null;
+  s.e = rows(s.e, 160, [0, 1, 3, 4, 9, 10, 13]); s.p = rows(s.p, 240, [0, 1, 2]); s.pk = rows(s.pk, 80, [0, 1]); s.hz = rows(s.hz, 60, [0, 1, 2]); s.sl = rows(s.sl, 60, [0, 1, 2]); s.ft = rows(s.ft, 60, [0, 1]).filter(r => typeof r[2] === 'string');
+  if (s.b && !(typeof s.b.k === 'string' && Object.hasOwn(BOSSES, s.b.k) && typeof s.b.x === 'number' && typeof s.b.y === 'number' && s.b.mh > 0)) s.b = null;
+  if (s.ax && !(typeof s.ax.key === 'string' && Object.hasOwn(ASTRAS, s.ax.key) && s.ax.dur > 0)) s.ax = null;
+  if (s.nb && !(typeof s.nb.x === 'number' && s.nb.maxHp > 0)) s.nb = null;
+  for (const k of ['bi', 'fl', 'sh', 'sm']) if (typeof s[k] !== 'number') s[k] = 0;
+  if (s.x) s.x = { stage: str(s.x.stage, 12), obj: str(s.x.obj, 200) }; return s;
+}
 
 async function loadPeer() {
   if (window.Peer) return window.Peer;
@@ -29,13 +49,13 @@ export class Host {
     this.peer.on('disconnected', () => { setTimeout(() => { try { if (this.peer && !this.peer.destroyed && this.peer.disconnected) this.peer.reconnect(); } catch (e) { } }, 800); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { if (this.peer && !this.peer.destroyed && this.peer.disconnected) this.peer.reconnect(); } catch (e) { } } });
     this.ready = true;
-    this.peer.on('connection', c => { if (this.conn) { const old = this.conn; this.conn = null; try { old.close(); } catch (e) { } } /* a rejoin replaces a half-dead link */ this.conn = c; c.on('data', d => this._recv(d)); c.on('close', () => { if (this.conn !== c) return; this.conn = null; this.intent = null; this.on('left'); }); c.on('open', () => this.on('joined')); });
+    this.peer.on('connection', c => { if (this.conn) { const old = this.conn; this.conn = null; try { old.close(); } catch (e) { } } /* a rejoin replaces a half-dead link */ this.conn = c; c.on('data', d => { if (this.conn === c) this._recv(d); }); c.on('close', () => { if (this.conn !== c) return; this.conn = null; this.intent = null; this.on('left'); }); c.on('open', () => this.on('joined')); });
     return this.room;
   }
   _recv(d) {
     const now = performance.now(); if (now - this._msgWin > 1000) { this._msgWin = now; this._msgCount = 0; } if (++this._msgCount > 150) return; // rate limit
     if (!d || typeof d !== 'object') return;
-    if (d.t === 'hello') { this.friendName = cleanName(d.name); this.on('hello', this.friendName); }
+    if (d.t === 'hello') { if (now - (this._helloT || -1e9) < 1000) return; this._helloT = now; this.friendName = cleanName(d.name); this.on('hello', this.friendName); }
     else if (d.t === 'in') { const i = cleanIntent(d.i); if (i) { const prev = this.intent; if (prev) { for (const k of ONE_SHOT) i[k] = i[k] || prev[k]; if (!i.weaponSel) i.weaponSel = prev.weaponSel; } this.intent = i; this.lastIn = now; } }
   }
   send(msg) { if (this.conn && this.conn.open) { try { this.conn.send(msg); } catch (e) { } } }
@@ -51,13 +71,20 @@ export class Client {
     this.conn = this.peer.connect(this.room, { reliable: false, serialization: 'json' });
     await new Promise((res, rej) => { this.conn.on('open', res); this.conn.on('error', rej); this.peer.on('error', rej); setTimeout(() => rej(new Error('host not found')), 15000); });
     this.open = true; this.conn.send({ t: 'hello', name: this.name });
-    this.conn.on('data', d => { if (!d || typeof d !== 'object') return; if (d.t === 's') this.snap = d; else if (d.t === 'ev') this.on('ev', d); });
+    this.conn.on('data', d => this._recv(d));
     this.conn.on('close', () => { this.open = false; this._rejoin(0); });
+  }
+  // the host is only another browser: whoever made the link. Same rules as the other direction.
+  _recv(d) {
+    const now = performance.now(); if (now - (this._win || 0) > 1000) { this._win = now; this._n = 0; } if (++this._n > 150) return; // rate limit
+    if (!d || typeof d !== 'object') return;
+    if (d.t === 's') { const s = cleanSnapshot(d); if (s) this.snap = s; }
+    else if (d.t === 'ev' && ['say', 'toast', 'obj', 'end'].includes(d.k)) this.on('ev', { k: d.k, who: d.who, text: str(d.text, 400), time: str(d.time, 10) });
   }
   async _rejoin(n) {
     if (this.closedByUser) return; if (n >= 8) { this.on('closed'); return; } this.on('rejoining', n);
     await new Promise(r => setTimeout(r, 1500));
-    try { if (this.peer.disconnected) this.peer.reconnect(); const c = this.peer.connect(this.room, { reliable: false, serialization: 'json' }); await new Promise((res, rej) => { c.on('open', res); c.on('error', rej); setTimeout(() => rej(new Error('timeout')), 6000); }); this.conn = c; this.open = true; c.send({ t: 'hello', name: this.name }); c.on('data', d => { if (!d || typeof d !== 'object') return; if (d.t === 's') this.snap = d; else if (d.t === 'ev') this.on('ev', d); }); c.on('close', () => { this.open = false; this._rejoin(0); }); this.on('rejoined'); }
+    try { if (this.peer.disconnected) this.peer.reconnect(); const c = this.peer.connect(this.room, { reliable: false, serialization: 'json' }); await new Promise((res, rej) => { c.on('open', res); c.on('error', rej); setTimeout(() => rej(new Error('timeout')), 6000); }); this.conn = c; this.open = true; c.send({ t: 'hello', name: this.name }); c.on('data', d => this._recv(d)); c.on('close', () => { this.open = false; this._rejoin(0); }); this.on('rejoined'); }
     catch (e) { this._rejoin(n + 1); }
   }
   sendIntent(i) { if (this.conn && this.conn.open) { try { const o = { mx: i.mx, my: i.my, aimAngle: i.aimAngle, weaponSel: i.weaponSel, drag: i.drag ? [i.drag.x, i.drag.y, i.drag.down] : null }; for (const k of ONE_SHOT) o[k] = !!i[k]; for (const k of HELD) o[k] = !!i[k]; this.conn.send({ t: 'in', i: o }); } catch (e) { } } }
